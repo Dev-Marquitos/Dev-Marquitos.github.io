@@ -48,14 +48,27 @@ export function GltfProp({ url, ...props }: G & { url: string }) {
   );
 }
 
+const flicker = (t: number) => 1 + Math.sin(t * 11) * 0.06 + Math.sin(t * 23 + 2) * 0.05 + (Math.random() - 0.5) * 0.06;
+
+/**
+ * Luz parpadeante del farol, separada del modelo para crearla desde el inicio cuando el
+ * farol se carga en diferido (así no cambia el número de luces al aparecer el modelo).
+ */
+export function LanternLight({ intensity = 2.4, distance = 1.6, position }: { intensity?: number; distance?: number; position: [number, number, number] }) {
+  const lightRef = useRef<THREE.PointLight>(null);
+  useFrame((state) => {
+    if (lightRef.current) lightRef.current.intensity = intensity * flicker(state.clock.elapsedTime);
+  });
+  return <pointLight ref={lightRef} position={position} color="#ffb060" intensity={intensity} distance={distance} decay={2} castShadow={false} />;
+}
+
 /** Farol de queroseno con llama viva. */
 export function Lantern({ lit = true, light = true, intensity = 2.4, distance = 1.6, ...props }: G & { lit?: boolean; light?: boolean; intensity?: number; distance?: number }) {
   const obj = useCloned(PROP_URLS.lantern);
   const lightRef = useRef<THREE.PointLight>(null);
   const flame = useRef<THREE.Mesh>(null);
   useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    const f = 1 + Math.sin(t * 11) * 0.06 + Math.sin(t * 23 + 2) * 0.05 + (Math.random() - 0.5) * 0.06;
+    const f = flicker(state.clock.elapsedTime);
     if (lightRef.current) lightRef.current.intensity = intensity * f;
     if (flame.current) flame.current.scale.set(1, f, 1);
   });

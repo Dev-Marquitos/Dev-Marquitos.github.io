@@ -11,7 +11,8 @@ import { MineCart } from '../models/MineCart';
 import { Dynamite } from '../models/Dynamite';
 import { Effects } from '../Effects';
 import { CompileGate } from '../CompileGate';
-import { GltfProp, Lantern } from '../models/Props';
+import { Deferred } from '../Deferred';
+import { GltfProp, Lantern, LanternLight } from '../models/Props';
 import { PROP_URLS } from '../models/propUrls';
 import { plaqueTexture, plasterTexture } from '../textures/procedural';
 import { MUSEUM_PIECES, type MuseumPiece } from '../../../data/museum';
@@ -277,7 +278,10 @@ function Hall({ reflections, lights }: { reflections: boolean; lights: boolean }
   );
 }
 
-/** Utilería CC0 (Poly Haven) alrededor de los pedestales */
+/**
+ * Utilería CC0 (Poly Haven) alrededor de los pedestales. Se carga en diferido: la sala se
+ * muestra sin esperar sus texturas (unos 4,6 MB) y la luz del farol existe desde el inicio.
+ */
 function Props({ lights }: { lights: boolean }) {
   const at = (i: number, dx: number, dz: number) => {
     const { theta, pos } = pieceTransform(i, MUSEUM_PIECES.length);
@@ -292,10 +296,14 @@ function Props({ lights }: { lights: boolean }) {
   const lantern = at(4, -1.55, 0.5);
   return (
     <group>
-      <GltfProp url={PROP_URLS.crate} position={crate.p} rotation={[0, crate.r + 0.5, 0]} scale={1.25} />
-      <GltfProp url={PROP_URLS.barrel} position={barrel.p} rotation={[0, barrel.r, 0]} scale={1.3} />
-      <GltfProp url={PROP_URLS.pickaxe} position={[pick.p[0], 0.62, pick.p[2]]} rotation={[0.05, pick.r + 0.4, -0.42]} scale={1.15} />
-      <Lantern position={lantern.p} rotation={[0, lantern.r, 0]} scale={2.2} intensity={6} distance={4} light={lights} />
+      <Deferred>
+        <GltfProp url={PROP_URLS.crate} position={crate.p} rotation={[0, crate.r + 0.5, 0]} scale={1.25} />
+        <GltfProp url={PROP_URLS.barrel} position={barrel.p} rotation={[0, barrel.r, 0]} scale={1.3} />
+        <GltfProp url={PROP_URLS.pickaxe} position={[pick.p[0], 0.62, pick.p[2]]} rotation={[0.05, pick.r + 0.4, -0.42]} scale={1.15} />
+        <Lantern position={lantern.p} rotation={[0, lantern.r, 0]} scale={2.2} intensity={6} distance={4} light={false} />
+      </Deferred>
+      {/* misma posición que la luz interna del farol: (0, 0,14, 0) escalada por 2,2 */}
+      {lights && <LanternLight position={[lantern.p[0], lantern.p[1] + 0.14 * 2.2, lantern.p[2]]} intensity={6} distance={4} />}
     </group>
   );
 }
