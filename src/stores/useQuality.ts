@@ -31,6 +31,10 @@ function guessTier(gpu: string): Tier {
   const weak = /(gt\s?(6|7)\d\d|gt\s?1030|geforce\s?(8|9)\d\d\b|intel.*(hd|uhd)|hd graphics|uhd graphics|mali|adreno\s?[1-5]\d\d|powervr|swiftshader|llvmpipe|basic render|radeon\s?(r5|r7)\b)/;
   const mid = /(gtx\s?(7|9)\d\d|gtx\s?10[1-5]0|mx\s?\d{3}|iris|vega\s?(3|6|8)|adreno|apple gpu|radeon\s?(rx\s?(4|5)\d\d)?\s*graphics)/;
   let tier: Tier = weak.test(g) ? 'low' : mid.test(g) ? 'medium' : 'high';
+  // Firefox generaliza el nombre de la GPU por privacidad ("…, or similar"): sin el modelo real,
+  // se parte de una calidad prudente (el grupo "GTX 480" reúne GPU NVIDIA antiguas, como la GT 710)
+  // y el monitor de rendimiento la ajusta.
+  if (/or similar/.test(g) && tier === 'high') tier = /gtx\s?480/.test(g) ? 'low' : 'medium';
   const coarse = window.matchMedia?.('(pointer: coarse)').matches;
   if (coarse && tier === 'high') tier = 'medium';
   if ((navigator.hardwareConcurrency ?? 8) <= 2) tier = 'low';
